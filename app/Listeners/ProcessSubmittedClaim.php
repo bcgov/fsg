@@ -38,7 +38,8 @@ class ProcessSubmittedClaim
             $allowedToUpdateClaimFromInactivePy = true;
         }
 
-        if (!$allowedToUpdateClaimFromInactivePy && $claim->allocation->status != 'active' && $status != 'Cancelled') {
+        // Do not reset an already Claimed record back to Draft on an inactive allocation
+        if ($claim_before_update->claim_status !== 'Claimed' && !$allowedToUpdateClaimFromInactivePy && $claim->allocation->status != 'active' && $status != 'Cancelled') {
             $claim->claim_status = 'Draft';
         } else {
             $claim->claim_percent = $claim->allocation->py->claim_percent;
