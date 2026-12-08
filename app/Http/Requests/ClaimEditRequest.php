@@ -40,6 +40,17 @@ class ClaimEditRequest extends FormRequest
             return false;
         }
 
+        // Prevent institutions from changing claim_status once a claim is already claimed
+        if ($claim->claim_status === 'Claimed' && $this->claim_status !== 'Claimed') {
+            Log::warning('ClaimEditRequest authorization failed: Institutions cannot change status of a claimed claim', [
+                'claim_id' => $claim->id,
+                'claim_status' => $claim->claim_status,
+                'requested_status' => $this->claim_status,
+                'user_id' => $this->user()?->id,
+            ]);
+            return false;
+        }
+
         // Prevent updates if the current claim_status is not "Claimed" and the claim allocation is not active
         // This is to prevent updates to claims that are not in an active allocation
         // AND are not in "Claimed" status
@@ -120,6 +131,8 @@ class ClaimEditRequest extends FormRequest
             'stable_enrolment_date.*' => 'The Actual Stable Enrol. Date field is invalid.',
             'expected_stable_enrolment_date.*' => 'The Expected Stable Enrol. Date field is invalid.',
             'expected_completion_date.required' => 'The Expected Completion Date field is required when claiming a held application.',
+            'outcome_effective_date.required' => 'The Outcome Effective Date field is required when updating outcome information.',
+            'outcome_status.required' => 'The Outcome Status field is required when updating outcome information.',
         ];
     }
 
@@ -208,6 +221,7 @@ class ClaimEditRequest extends FormRequest
             // Get the current claim to check its current status
             $currentClaim = Claim::find($this->id);
             $isTransitioningFromHold = $currentClaim && $currentClaim->claim_status === 'Hold';
+            $isAlreadyClaimed = $currentClaim && $currentClaim->claim_status === 'Claimed';
 
             $rules = array_merge($rules, [
                 'allocation_limit_reached' => ['required', new InstitutionAllocationReached($allocation)],
@@ -235,6 +249,12 @@ class ClaimEditRequest extends FormRequest
                     ? 'required|date_format:Y-m-d|after:2020-01-20' 
                     : 'nullable|date_format:Y-m-d|after:2020-01-20',
             ]);
+
+            // Require both outcome fields together when updating an already claimed record
+            if ($isAlreadyClaimed) {
+                $rules['outcome_effective_date'] = 'required|date_format:Y-m-d|after:2020-01-20';
+                $rules['outcome_status'] = 'required|string';
+            }
 
             // Disallow updates to program_guid when the claim is in Claimed status
             if ($this->claim_status === 'Claimed') {
