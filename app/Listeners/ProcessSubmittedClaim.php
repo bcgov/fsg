@@ -37,7 +37,8 @@ class ProcessSubmittedClaim
             && $claim->outcome_effective_date !== null && $claim->outcome_status !== null) {
             $allowedToUpdateClaimFromInactivePy = true;
         }
-
+        // Revert the condition back to the original logic for inactive allocations.
+        // Updates to claims on an inactive allocation are restricted unless adding both outcome fields or the claim is being cancelled.
         if (!$allowedToUpdateClaimFromInactivePy && $claim->allocation->status != 'active' && $status != 'Cancelled') {
             $claim->claim_status = 'Draft';
         } else {

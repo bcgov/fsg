@@ -310,6 +310,30 @@ export default {
                 this.editStudentClaimForm.claim_status = 'Cancelled';
             }
 
+            // Require both outcome fields before submitting updates to an already claimed record
+            if (this.claim.claim_status === 'Claimed') {
+                const hasOutcomeDate = Boolean(String(this.editStudentClaimForm.outcome_effective_date ?? '').trim());
+                const hasOutcomeStatus = Boolean(String(this.editStudentClaimForm.outcome_status ?? '').trim());
+
+                this.editStudentClaimForm.clearErrors();
+
+                if (!hasOutcomeDate || !hasOutcomeStatus) {
+                    if (!hasOutcomeDate) {
+                        this.editStudentClaimForm.setError(
+                            'outcome_effective_date',
+                            'The Outcome Effective Date field is required when updating outcome information.'
+                        );
+                    }
+                    if (!hasOutcomeStatus) {
+                        this.editStudentClaimForm.setError(
+                            'outcome_status',
+                            'The Outcome Status field is required when updating outcome information.'
+                        );
+                    }
+                    return false;
+                }
+            }
+
 
             let vm = this;
             this.editStudentClaimForm.formState = null;
