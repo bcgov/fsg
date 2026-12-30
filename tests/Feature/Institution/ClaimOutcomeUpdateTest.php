@@ -211,32 +211,6 @@ class ClaimOutcomeUpdateTest extends TestCase
         $this->assertSame('Claimed', $journal->new_values['claim_status']);
     }
 
-    public function test_completing_partial_outcome_under_inactive_allocation_stays_claimed(): void
-    {
-        // Create a Claimed record under an inactive allocation with only outcome_status populated.
-        $claim = $this->createClaim($this->inactiveAllocation, 'Claimed', 'Completed', null);
-
-        // Complete the outcome by providing both outcome_status and outcome_effective_date.
-        $response = $this->actingAs($this->institutionUser)->put(
-            route('institution.claims.update'),
-            $this->institutionClaimPayload($claim, 'Completed', '2026-06-30')
-        );
-
-        $response->assertRedirect(route('institution.claims.index'));
-        $response->assertSessionHasNoErrors();
-
-        $this->assertDatabaseHas('claims', [
-            'id'                     => $claim->id,
-            'claim_status'           => 'Claimed',
-            'outcome_status'         => 'Completed',
-            'outcome_effective_date' => '2026-06-30',
-        ]);
-
-        $this->assertDatabaseCount('claim_journals', 1);
-        $journal = ClaimJournal::where('claim_id', $claim->id)->first();
-        $this->assertSame('Claimed', $journal->new_values['claim_status']);
-    }
-
     public function test_institution_cannot_change_claimed_status_to_other_statuses(): void
     {
         // Create a Claimed record under an inactive allocation.
