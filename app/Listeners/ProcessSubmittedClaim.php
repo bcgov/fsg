@@ -37,9 +37,9 @@ class ProcessSubmittedClaim
             && $claim->outcome_effective_date !== null && $claim->outcome_status !== null) {
             $allowedToUpdateClaimFromInactivePy = true;
         }
-
-        // Do not reset an already Claimed record back to Draft on an inactive allocation
-        if ($claim_before_update->claim_status !== 'Claimed' && !$allowedToUpdateClaimFromInactivePy && $claim->allocation->status != 'active' && $status != 'Cancelled') {
+        // Revert the condition back to the original logic for inactive allocations.
+        // Updates to claims on an inactive allocation are restricted unless adding both outcome fields or the claim is being cancelled.
+        if (!$allowedToUpdateClaimFromInactivePy && $claim->allocation->status != 'active' && $status != 'Cancelled') {
             $claim->claim_status = 'Draft';
         } else {
             $claim->claim_percent = $claim->allocation->py->claim_percent;
